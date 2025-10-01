@@ -1,0 +1,166 @@
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import 'swiper/css';
+import Image from 'next/image';
+
+export default function ReservaGoWebApp() {
+  const [userPoints, setUserPoints] = useState(0);
+  const [reservations, setReservations] = useState([]);
+  const [selectedRestaurant, setSelectedRestaurant] = useState(null);
+  const [recommendations, setRecommendations] = useState([]);
+  const [chatHistory, setChatHistory] = useState([]);
+  const [chatInput, setChatInput] = useState('');
+
+  const restaurants = [
+    { id: 1, name: 'La Parrilla', type: 'Mexicana', img: '/images/restaurant1.jpg' },
+    { id: 2, name: 'Sushi Master', type: 'Japonesa', img: '/images/restaurant2.jpg' },
+    { id: 3, name: 'Pasta Bella', type: 'Italiana', img: '/images/restaurant3.jpg' }
+  ];
+
+  useEffect(() => {
+    // Simulación de recomendaciones basadas en historial
+    if (reservations.length > 0) {
+      const lastType = reservations[reservations.length - 1].type;
+      const recs = restaurants.filter(r => r.type === lastType && !reservations.find(res => res.id === r.id));
+      setRecommendations(recs);
+    } else {
+      setRecommendations(restaurants);
+    }
+  }, [reservations]);
+
+  const handleReserve = (restaurant) => {
+    const newReservation = { ...restaurant, date: new Date().toLocaleString() };
+    setReservations([...reservations, newReservation]);
+    setUserPoints(userPoints + 10); // gana 10 puntos por reserva
+    alert(`Reserva confirmada en ${restaurant.name}. Se añadirá a tu calendario.`);
+  };
+
+  const handleChatSend = () => {
+    if (!chatInput) return;
+    const newMsg = { sender: 'user', message: chatInput };
+    setChatHistory([...chatHistory, newMsg]);
+
+    // Respuesta simulada del chatbot
+    let botMsg = 'No entendí tu consulta, pero nuestro equipo te responderá pronto.';
+    if (chatInput.toLowerCase().includes('horario')) botMsg = 'Nuestros restaurantes abren de 12:00 PM a 11:00 PM.';
+    if (chatInput.toLowerCase().includes('descuento')) botMsg = 'Ganas 10 puntos por cada reserva, que puedes canjear por recompensas.';
+
+    setTimeout(() => {
+      setChatHistory(prev => [...prev, { sender: 'bot', message: botMsg }]);
+    }, 500);
+
+    setChatInput('');
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white text-gray-800 p-6">
+      {/* Header */}
+      <header className="flex justify-between items-center mb-8">
+        <h1 className="text-3xl font-bold text-blue-600">ReservaGo Web App</h1>
+        <div>
+          <span className="font-semibold mr-4">Puntos: {userPoints}</span>
+        </div>
+      </header>
+
+      {/* Restaurants Carousel */}
+      <section className="mb-12">
+        <h2 className="text-2xl font-bold mb-4">Restaurantes Destacados</h2>
+        <Swiper spaceBetween={20} slidesPerView={1} loop={true} breakpoints={{ 768: { slidesPerView: 2 }, 1024: { slidesPerView: 3 } }}>
+          {restaurants.map((rest) => (
+            <SwiperSlide key={rest.id}>
+              <Card className="shadow-lg cursor-pointer" onClick={() => setSelectedRestaurant(rest)}>
+                <CardContent className="p-4 text-center">
+                  <Image src={rest.img} alt={rest.name} width={300} height={200} className="rounded-xl" />
+                  <h3 className="text-xl font-semibold mt-2">{rest.name}</h3>
+                  <p>{rest.type}</p>
+                  <Button className="mt-2 bg-blue-600 text-white" onClick={() => handleReserve(rest)}>Reservar Rápido</Button>
+                </CardContent>
+              </Card>
+            </SwiperSlide>
+          ))}
+        </Swiper>
+      </section>
+
+      {/* Selected Restaurant Detail */}
+      {selectedRestaurant && (
+        <section className="mb-12 p-6 bg-white rounded-2xl shadow-lg">
+          <h2 className="text-2xl font-bold mb-4">Detalle: {selectedRestaurant.name}</h2>
+          <Image src={selectedRestaurant.img} alt={selectedRestaurant.name} width={600} height={400} className="rounded-xl mb-4" />
+          <p>Tipo de comida: {selectedRestaurant.type}</p>
+          <p>Horario: 12:00 PM - 11:00 PM</p>
+          <p>Reseñas: ⭐⭐⭐⭐☆</p>
+          <Button className="mt-4 bg-green-600 text-white" onClick={() => handleReserve(selectedRestaurant)}>Reservar Ahora</Button>
+        </section>
+      )}
+
+      {/* Recommendations */}
+      {recommendations.length > 0 && (
+        <section className="mb-12">
+          <h2 className="text-2xl font-bold mb-4">Recomendaciones para ti</h2>
+          <div className="grid md:grid-cols-3 gap-4">
+            {recommendations.map(rec => (
+              <Card key={rec.id} className="shadow-md">
+                <CardContent className="p-4 text-center">
+                  <Image src={rec.img} alt={rec.name} width={300} height={200} className="rounded-xl" />
+                  <h3 className="text-lg font-semibold mt-2">{rec.name}</h3>
+                  <p>{rec.type}</p>
+                  <Button className="mt-2 bg-blue-600 text-white" onClick={() => handleReserve(rec)}>Reservar</Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* User Reservations */}
+      <section className="mb-12">
+        <h2 className="text-2xl font-bold mb-4">Tus Reservas</h2>
+        {reservations.length === 0 ? (
+          <p>No tienes reservas aún.</p>
+        ) : (
+          <div className="grid md:grid-cols-2 gap-4">
+            {reservations.map((res, idx) => (
+              <Card key={idx} className="shadow-md">
+                <CardContent className="p-4">
+                  <h3 className="font-semibold text-lg">{res.name}</h3>
+                  <p>{res.type}</p>
+                  <p>Fecha/Hora: {res.date}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Chatbot */}
+      <section className="mb-12 p-6 bg-gray-100 rounded-2xl">
+        <h2 className="text-2xl font-bold mb-4">Asistente Virtual</h2>
+        <div className="border p-4 h-64 overflow-y-auto mb-4 bg-white rounded-lg">
+          {chatHistory.map((msg, idx) => (
+            <p key={idx} className={`${msg.sender === 'bot' ? 'text-blue-600' : 'text-gray-800'} mb-2`}>
+              <strong>{msg.sender === 'bot' ? 'Bot' : 'Tú'}:</strong> {msg.message}
+            </p>
+          ))}
+        </div>
+        <div className="flex space-x-2">
+          <input 
+            className="flex-1 p-2 border rounded-lg" 
+            value={chatInput} 
+            onChange={(e) => setChatInput(e.target.value)} 
+            placeholder="Escribe tu pregunta..." />
+          <Button className="bg-blue-600 text-white" onClick={handleChatSend}>Enviar</Button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+
+git init
+git add .
+git commit -m "Primera versión de ReservaGo Web App"
+git branch -M main
+git remote add origin https://github.com/TU_USUARIO/reserva-go-webapp.git
+git push -u origin main
